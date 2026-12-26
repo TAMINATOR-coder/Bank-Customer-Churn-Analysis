@@ -11,7 +11,7 @@ CREATE TABLE Customers(CustomerID          TEXT PRIMARY KEY,
 					   );
 -- See Structure					   
 SELECT*
-FROM Customers LIMIT 10,
+FROM Customers LIMIT 10;
 
 -- Count Premium vs Regular Customers
 SELECT IsPremium,
@@ -45,7 +45,7 @@ SELECT
 			  WHEN TotalRevenue >= 5000  THEN 'Medium'
 			  ELSE 'Low'
 			  END AS Profitability_Tier	
-FROM Customers
+FROM Customers;
 
 
 -- To See The Temporary Table
@@ -53,29 +53,43 @@ SELECT *
 FROM Customer_tiers LIMIT 10;
 
 -- Identify Risk Profiles Using Multifactor Condition
-SELECT 
+-- Churned is not used to score, so the flags can be tested against it
+CREATE TEMP TABLE Premium_risk AS
+SELECT
     CustomerID,
-    IsPremium,
     Churned,
     TotalRevenue,
     EngagementScore,
     BalancedTrendScore,
     MonthlyTransactions,
-    CASE 
-        WHEN Churned AND EngagementScore < 50 AND BalancedTrendScore < 0 THEN 'High Risk'
-        WHEN Churned AND (
-            (EngagementScore >= 50 AND BalancedTrendScore < 70) 
-            OR BalancedTrendScore < 0
-        ) THEN 'Moderate Risk'
-        WHEN NOT Churned AND (
-            EngagementScore < 70 
-            OR BalancedTrendScore < 0 
-            OR MonthlyTransactions < 3
-        ) THEN 'Watch'
+    CASE
+        WHEN EngagementScore < 50 AND BalancedTrendScore < 0 THEN 'High Risk'
+        WHEN (EngagementScore >= 50 AND BalancedTrendScore < 70)
+             OR BalancedTrendScore < 0 THEN 'Moderate Risk'
+        WHEN EngagementScore < 70 OR MonthlyTransactions < 3 THEN 'Watch'
         ELSE 'Stable'
     END AS Risk_Flag
 FROM Customer_tiers
 WHERE IsPremium = TRUE;
+
+SELECT * FROM Premium_risk ORDER BY CustomerID;
+
+-- Test The Flags Against Actual Churn
+SELECT
+    Risk_Flag,
+    COUNT(*) AS Total,
+    SUM(CASE WHEN Churned THEN 1 ELSE 0 END) AS Churned
+FROM Premium_risk
+GROUP BY Risk_Flag
+ORDER BY Risk_Flag;
+
+-- Revenue Attached To Churned Customers
+SELECT
+    IsPremium,
+    SUM(TotalRevenue) AS Revenue,
+    SUM(CASE WHEN Churned THEN TotalRevenue ELSE 0 END) AS ChurnedRevenue
+FROM Customers
+GROUP BY IsPremium;
 
 -- Using GROUP BY To Summarise Patterns 
 
@@ -95,7 +109,7 @@ ORDER BY
         WHEN 'Low' THEN 3
     END;
 
--- Rank Top 15 Customers
+-- Rank Top 15% Of Customers By Revenue
 WITH ranked_customers AS (
     SELECT *,
            RANK() OVER (ORDER BY TotalRevenue DESC) AS Revenue_Rank
@@ -106,13 +120,3 @@ FROM ranked_customers
 WHERE Revenue_Rank <= (
     SELECT ROUND(0.15 * COUNT(*)) FROM Customer_tiers
 );
-
-					  
-  
-					   
-				
-
-					   
-					
-
-
