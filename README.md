@@ -22,6 +22,12 @@ You can find the full SQL logic used in this project [here](./customer_churn_ana
 - Recommendation: review the 9 active premium customers and collect exit reasons before relying on a model.
 
 ## Predictive Model
-`churn_model.py` is a logistic regression baseline (pandas, numpy, scikit-learn). Run it with `python churn_model.py`.
+`churn_model.py` is a logistic regression baseline built with pandas, NumPy and scikit-learn. Run it with `python churn_model.py`.
 
-Cross-validated ROC AUC is 0.63 (0.50 is guessing), and a permutation test gives p = 0.08. Treat it as a demonstration of method, not a tool for targeting customers.
+- **Validation:** 5-fold cross-validation repeated 100 times, scoring customers held out from training.
+- **Baseline result:** ROC AUC 0.63 (0.50 is guessing); permutation test p = 0.08.
+- **Next step:** add exit reasons, pre-churn behaviour and more customers, then revalidate before using scores to target individuals.
+
+## Report and Model
+- [Two-page summary (PDF)](./Bank_Customer_Churn_Analysis.pdf)
+- [Predictive model (Python)](./churn_model.py)
